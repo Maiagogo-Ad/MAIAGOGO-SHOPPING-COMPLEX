@@ -1,0 +1,504 @@
+import random
+
+MINIMUM_PURCHASE = 2000
+DISCOUNT_RATE = 0.10
+
+accounts = []
+
+foods = {
+    "banana": {
+        "price":200,
+        "quantity":2,
+    },
+    "orange": {
+        "price":100,
+        "quantity":5,
+    },
+    "apple":{
+        "price":400,
+        "quantity":3,
+    },
+    "rice":{
+        "price":200,
+        "quantity":4,
+    },
+    "pizza":{
+        "price":600,
+        "quantity":6,
+    },
+}
+# choice_foods = {}
+
+
+def buy_foods(foods, cart):
+    while True:
+        choice = input("What do you want? or press q to quit: ").strip().lower()
+
+        if choice == "q":
+            break
+        
+        if choice not in foods:
+            print(f"We dont have {choice.title()} currently")
+            continue
+
+        if choice in cart:
+            print(f"You already bought {choice.title()}")
+            continue
+        
+        try:
+            user_quantity = int(input("Enter quantity: "))
+        except ValueError:
+            print("Quantity must be number")
+            continue
+
+        food = foods[choice]
+        
+        if user_quantity > food["quantity"]:
+            print(f"We have only {food["quantity"]} {choice.title()} left")
+            continue
+
+        if user_quantity <= 0:
+            print("Quantity must be greater than zero")
+            continue
+
+        food["quantity"] -= user_quantity
+
+        amount = food["price"] * user_quantity    
+
+        print(f"Amount of {user_quantity} {choice.title()} is {amount}")
+
+        cart[choice] = { "price":amount, "quantity":user_quantity}
+        
+    return cart
+
+def remove_food(cart, foods):
+    while (choice := input("Enter food to remove or q to quite: ").strip().lower()) != "q":
+        if not cart:
+            print("Your cart is empty")
+            break
+
+        if choice not in cart:
+            print(f"{choice} doesnt exist")
+            continue
+
+        try:
+            user_quantity = int(input("Enter quantity: "))
+        except ValueError:
+            print("Enter number")
+            continue
+
+        inventory_item = foods[choice]
+        cart_item = cart[choice]
+
+        if user_quantity <= 0:
+            print("Quantity must be greater than zero")
+            continue
+
+        if user_quantity > cart_item["quantity"]:
+            print("You exceed the quantity you want to remove")
+            continue
+
+        if user_quantity == cart_item["quantity"]:
+            inventory_item["quantity"] += user_quantity 
+            del cart[choice]
+            continue
+       
+        remaining_quantity = cart_item["quantity"] - user_quantity
+        new_amount = inventory_item["price"] * remaining_quantity
+
+        cart[choice] = {
+            "price":new_amount, 
+            "quantity":remaining_quantity}
+        
+        inventory_item["quantity"] += user_quantity
+
+def discount(total):
+    ten_percent_discount = DISCOUNT_RATE*total
+    return total - ten_percent_discount, ten_percent_discount
+
+def calculate_cart_amount(food_choice):
+    return sum((total["price"] for total in food_choice.values()))
+
+def display_cart(cart):
+    print()
+    if not cart:
+        print("="*18)
+        print("Your cart is empty")
+        print("="*18)
+        return
+    
+    total = calculate_cart_amount(cart)
+
+    print("="*41)
+    print(f"Food {"\t"*2} Amount \t Quantity")
+    print("----------------------------------------")
+    for food, amount in cart.items():
+        print(f"{food} {"\t"*2} N{amount["price"]} {"\t"*2} {amount["quantity"]}")
+
+    if total > MINIMUM_PURCHASE:
+        final_total, discount_amount = discount(total)
+
+        print(f"\nOriginal Amount: {"\t"*2} N{total}")
+        print(f"Discount Amount: {"\t"*2} N{discount_amount}")
+        print(f"Total Amount:    {"\t"*2} N{final_total}")
+        print("="*41)
+        return
+
+    print(f"Total Amount: {"\t"*3} N{total}")
+    print("="*41)
+
+def get_valid_choice(prompt):
+    while True:
+        answer = input(prompt).strip().lower()
+
+        if answer in ("y", "n"):
+            return answer
+        
+        print("Invalid choice")
+        
+def add_foods(foods):
+    choice = get_valid_choice(("\nDo you want to add food (y/n)?: "))
+
+    while choice == "y":
+        food = input("Add food: ").strip().lower()
+
+        if not food:
+            print("Food cannot be empty")
+            continue
+    
+
+        if food in foods:
+            print(f"{food.title()} already exits")
+            continue
+
+        try: 
+            cost = int(input("Enter the cost: "))
+            
+            if cost <= 0:
+                print("Amount must be greater than zero")
+                continue
+
+        except ValueError:
+            print("Cost must be number")
+            continue
+
+        try:
+            quantity = int(input("Enter quantity: "))
+            
+        except ValueError:
+            print("Quantity must be number")
+            continue
+        
+        if quantity <= 0:
+            print("Quantity must be greater than zero")
+            continue
+
+        foods[food] = {
+                "price":cost,
+                "quantity":quantity}
+        
+        choice = get_valid_choice("Do you want to add food (y/n)?: ")
+
+    return foods
+
+def display_foods(foods):
+    print("="*33)
+    print("Food \t \t Amount \t Quantity")
+    print("-----------------------------------------")
+    
+    for food, amount in foods.items():
+        print(f"{food} \t \t N{amount["price"]} \t \t {amount["quantity"]}")
+
+    print("="*33)
+
+def create_admin():
+    account = {
+        "name":"adamu yusuf maiagogo",
+        "username":"adamu556",
+        "password":"maiagogo@22",
+        "foods_and_cost":{},
+        "total_amount":0.0,
+        "status":"admin",
+    }
+
+    accounts.append(account)
+    return account
+      
+def get_valid_password():
+    password_keys = "'$&@#*%!"
+    while True:
+        password = input("Create password: ").strip()
+
+        if len(password) < 8:
+            print("Password must be atleast 8 characters")
+            continue
+
+        has_char = any(char.isalpha() for char in password)
+        has_digit = any(char.isdigit() for char in password)
+        has_special_char = any(char in password_keys for char in password)
+
+        if not (has_char and has_digit and has_special_char):
+            print("Please password must contain special characters and numbers")
+            continue
+
+        confirm_password = input("Confirm password: ").strip()
+
+        if password != confirm_password:
+            print("Password doesnt match")
+            continue
+
+        return password
+
+def generate_username(name):
+    username = name
+    while True:
+        name = username
+        suffix = str(random.randint(100, 999))
+        name = name.split()[0] + suffix
+
+        if not any(name == account["username"] for account in accounts):
+            return name
+
+def get_valid_name(name):
+        if 2 <= len(name.split())  <= 3:
+            return name
+        
+        return None
+    
+def get_account(name):
+    name = get_valid_name(name)
+
+    if name:
+        username = generate_username(name)
+        password = get_valid_password()
+
+        account = {
+            "name" : name,
+            "username" : username,
+            "password" : password,
+            "foods_and_cost" : {},
+            "total_amount" : 0.0,
+            "status" : "customer",
+        }
+
+        return account
+
+    return None
+   
+def create_account():
+    while True:
+        account = get_account(input("Enter your name: ").strip().lower())
+        if account is None:
+            print("Please Enter 2 or 3 names")
+            continue
+
+        accounts.append(account)
+
+        print("\n==================================")
+        print("Congratulations your account was successfully created")
+        print(f"Welcome {account["name"].title()}!")
+        print(f"Your Username is {account["username"]}")
+        print("\n==================================")
+
+        return account
+
+def add_admin(accounts):
+     while True:
+        account = get_account(input("Enter name to add admin: ").strip().lower())
+        if account is None:
+            print("Please Enter 2 or 3 names")
+            continue
+
+        account["status"] = "admin"
+        accounts.append(account)
+
+        print("\n==================================")
+        print("Admin account was successfully added")
+        print(f"Welcome {account["name"].title()}!")
+        print(f"Username is {account["username"]}")
+        print("\n==================================")
+
+        return account
+
+def find_account(username, password):
+    ATTEMPT = 0
+    MAX_ATTEMPT = 4
+    
+    while MAX_ATTEMPT > ATTEMPT:
+        for account in accounts:
+            if username == account["username"] and password == account["password"]:
+                return account
+            
+        print("Invalid username or password")
+
+        username = input("Enter user name: ").strip()
+        password = input("Enter password: ").strip()
+        
+        ATTEMPT += 1
+        
+    return None
+
+def login():
+    print("\n=================================")
+    username = input("Enter username: ").strip()
+    password = input("Enter password: ").strip()
+    print("=================================")
+
+    account = find_account(username, password)
+    
+    return  account
+
+def get_view(menu):
+    print("\n===================")
+    for number, value in menu.items():
+        print(number, value)
+    print("====================")
+
+def user_cart(cart, foods):
+    while True:
+        user_foods_menu = {"1.":"View Cart", "2.":"Delete Food", "3.":"Exit"}
+        get_view(user_foods_menu)
+        user_choice = input("Enter your choice: ").strip()
+
+        if user_choice == "1":
+            display_cart(cart)
+            
+        elif user_choice == "2":
+            remove_food(cart, foods)
+
+        elif user_choice == "3":
+            break
+
+        else:
+            print("Invalid choice")
+
+def customer_choice(foods_account):
+    while True:
+        user_menu = {"1":"View Menu", "2":"Buy Food", "3":"Exit"}
+        get_view(user_menu)
+
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            display_foods(foods)
+
+        elif choice == "2":
+            buy_foods(foods, foods_account)
+            user_cart(foods_account, foods)
+                
+        elif choice == "3":
+            break
+        
+        else:
+            print("Invalid choice")
+
+def admin_choice(foods_account,foods):
+    while True:
+        user_menu = {"1.":"Add Foods", "2.":"View Menu", "3.":"Buy Food", "4.":"Add Admin", "5.":"Exit"}
+
+        get_view(user_menu)
+        
+        choice = input("Enter your choice: ")
+
+        if choice == "1":
+            add_foods(foods)
+
+        elif choice == "2":
+            display_foods(foods)
+
+        elif choice == "3":
+            buy_foods(foods, foods_account)
+            user_cart(foods_account, foods)
+
+        elif choice == "4":
+            add_admin(accounts)
+
+        elif choice == "5":
+            break
+
+        else:
+            print("Invalid choice")
+
+def find_user_cart(accounts):
+    return accounts["foods_and_cost"]
+
+def get_cutomer_admin_login(foods):
+    while True:
+        print("\n===============================")
+        print("WELCOME TO MAIAGOGO LOGIN MENU")
+        menu = {"1.":"Admin Login", "2.":"Customer Login", "3.":"Exit"}
+        print("="*30)
+
+        get_view(menu)
+
+        choice = input("Enter choice (1-3): ")
+                
+        if choice == "1":
+            
+            user_cart_account = login()
+
+            if user_cart_account is None:
+                print("You reach the maximum attempts")
+                return
+    
+            if user_cart_account["status"] != "admin":
+                print("You are not admin")
+                continue
+
+            foods_account = find_user_cart(user_cart_account)
+            admin_choice(foods_account, foods)
+
+        elif choice == "2":
+            if not any(account["status"] == "customer" for account in accounts):
+                print("\n======================")
+                print("No account created yet")
+                print("======================")
+                continue
+
+            user_cart_account = login()
+
+            if user_cart_account is None:
+                print("You reach the maximum attempts")
+                return
+                
+            if user_cart_account["status"] != "customer":
+                print("You are not a customer")
+                continue
+
+            foods_account = find_user_cart(user_cart_account)
+            customer_choice(foods_account)
+            
+        elif choice == "3":
+            break
+
+        else:
+            print("Invalid choice")
+            continue
+
+def main():
+    create_admin()
+    while True:
+        print("\n====================================")
+        print("WELCOME TO MAIAGOGO SHOPPING COMPLEX")
+        menu = {"1.":"Create Account", "2.":"Login", "3.":"Exit"}
+        print("="*36)
+
+        for number, value in menu.items():
+            print(number, value)
+
+        choice = input("Enter choice (1-3): ").strip()
+
+        if choice == "1":
+            create_account()
+
+        elif choice == "2":
+            get_cutomer_admin_login(foods) 
+
+        elif choice == "3":
+            break
+
+        else:
+            print("Invalid choice")
+
+if __name__ == "__main__":
+    main()                     
